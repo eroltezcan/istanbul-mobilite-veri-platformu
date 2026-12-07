@@ -73,3 +73,26 @@ ORDER BY min(DATE_TIME);
 -- 5b: snapshot sayısı
 SELECT count(*) AS snapshot
 FROM iceberg_snapshots('lake.silver.trafik');
+
+-- İleri görev 1: ilk çekimde iki sayfada birden duran ölçümler (40 olmalı, hepsi 2 Şubat 13:00)
+SELECT DATE_TIME, GEOHASH, _cekim_zamani, count(*) AS kez
+FROM trafik_api
+GROUP BY ALL
+HAVING count(*) > 1
+ORDER BY GEOHASH;
+
+-- İleri görev 2: bu kayıtlar hangi dosyalarda
+WITH tekrar AS (
+    SELECT DATE_TIME, GEOHASH, _cekim_zamani
+    FROM trafik_api
+    GROUP BY ALL
+    HAVING count(*) > 1
+)
+SELECT a._kaynak_dosya, count(*) AS kayit
+FROM trafik_api AS a
+JOIN tekrar AS t
+  ON a.DATE_TIME = t.DATE_TIME
+ AND a.GEOHASH = t.GEOHASH
+ AND a._cekim_zamani = t._cekim_zamani
+GROUP BY ALL
+ORDER BY a._kaynak_dosya;
